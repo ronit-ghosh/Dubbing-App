@@ -1,0 +1,10 @@
+# Render Blueprint: one free Docker web service running the dubbing API.
+services:
+  - type: web
+    name: video-dubber-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true

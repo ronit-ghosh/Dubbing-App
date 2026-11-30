@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+/* Design tokens — "AI-Native UI" direction from the ui-ux-pro-max skill:
+   violet primary, cyan accent, soft lavender canvas, Inter. */
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+  --color-primary: #7c3aed;
+  --color-primary-hover: #6d28d9;
+  --color-on-primary: #ffffff;
+  --color-secondary: #a78bfa;
+  --color-accent: #0891b2;
+  --color-background: #faf5ff;
+  --color-foreground: #1e1b4b;
+  --color-card: #ffffff;
+  --color-muted: #eceef9;
+  --color-muted-foreground: #475569;
+  --color-border: #ddd6fe;
+  --color-destructive: #dc2626;
+  --color-success: #047857;
+  --color-ring: #7c3aed;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* readable captions on dubbed video */
+video::cue {
+  background: rgba(15, 12, 40, 0.8);
+  color: #fff;
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

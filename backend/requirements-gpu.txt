@@ -1,0 +1,3 @@
+# Optional heavy models (GPU recommended). Install on top of requirements.txt.
+demucs>=4.0          # voice / music separation -> background music kept under the dub
+pyannote.audio>=3.3  # speaker diarization; needs HF_TOKEN and the model licence accepted on Hugging Face

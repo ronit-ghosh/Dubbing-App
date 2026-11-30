@@ -1,0 +1,77 @@
+# One-VM deployment (plan: "Docker Compose on one GPU VM").
+#   cp .env.example .env   # add API keys
+#   docker compose up --build
+# For GPU models (Demucs + pyannote) build with: WITH_GPU_MODELS=true docker compose up --build
+# and uncomment the `deploy:` block on the worker (needs the NVIDIA container toolkit).
+x-backend: &backend
+  build:
+    context: ./backend
+    args:
+      WITH_GPU_MODELS: ${WITH_GPU_MODELS:-false}
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql+psycopg://dubber:dubber@postgres:5432/dubber
+    QUEUE_BACKEND: celery
+    REDIS_URL: redis://redis:6379/0
+    STORAGE_BACKEND: s3
+    S3_BUCKET: dubber
+    S3_ENDPOINT_URL: http://minio:9000
+    S3_PUBLIC_ENDPOINT_URL: http://localhost:9000
+    AWS_ACCESS_KEY_ID: minio
+    AWS_SECRET_ACCESS_KEY: minio-secret
+    PUBLIC_BASE_URL: http://localhost:8000
+    FRONTEND_ORIGINS: http://localhost:3000
+    DATA_DIR: /data
+  volumes:
+    - workdata:/data
+  depends_on: [postgres, redis, minio-setup]
+
+services:
+  api:
+    <<: *backend
+    ports: ["8000:8000"]
+
+  worker:
+    <<: *backend
+    command: celery -A app.tasks.celery_app worker --loglevel=info --concurrency=4
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    ports: ["3000:3000"]
+    depends_on: [api]
+
+  postgres:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: dubber, POSTGRES_PASSWORD: dubber, POSTGRES_DB: dubber}
+    volumes: [pgdata:/var/lib/postgresql/data]
+
+  redis:
+    image: redis:7-alpine
+
+  minio:
+    image: minio/minio
+    command: server /data --console-address :9001
+    environment: {MINIO_ROOT_USER: minio, MINIO_ROOT_PASSWORD: minio-secret}
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [miniodata:/data]
+
+  minio-setup:
+    image: minio/mc
+    depends_on: [minio]
+    entrypoint: >
+      /bin/sh -c "until mc alias set local http://minio:9000 minio minio-secret; do sleep 1; done;
+      mc mb -p local/dubber;
+      echo '{\"CORSRules\":[{\"AllowedOrigins\":[\"http://localhost:3000\"],\"AllowedMethods\":[\"GET\",\"PUT\"],\"AllowedHeaders\":[\"*\"]}]}' > /tmp/cors.json;
+      mc cors set local/dubber /tmp/cors.json || true; exit 0"
+
+volumes:
+  pgdata:
+  miniodata:
+  workdata:
